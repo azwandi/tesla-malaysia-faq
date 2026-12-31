@@ -145,6 +145,8 @@ export default function SearchResults() {
   }, []);
 
   useEffect(() => {
+    // Ignore responses that arrive after a newer search has started
+    let cancelled = false;
     const loadResults = async () => {
       setLoading(true);
       const query = searchParams.get("q") || "";
@@ -160,6 +162,7 @@ export default function SearchResults() {
       else if (tag) data = await searchFAQsByTag(tag);
       else data = await searchFAQs(query);
 
+      if (cancelled) return;
       setResults(data);
       if (query.trim()) {
         trackEvent("search_performed", {
@@ -171,6 +174,7 @@ export default function SearchResults() {
       setLoading(false);
     };
     loadResults();
+    return () => { cancelled = true; };
   }, [searchParams]);
 
   const handleSearch = (e: React.FormEvent) => {

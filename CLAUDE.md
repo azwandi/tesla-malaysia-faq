@@ -19,7 +19,7 @@ There are no automated tests in this project.
 
 ### Data flow
 
-All Supabase query functions live in `src/data/faqs.ts` and are called directly from pages/components via **TanStack Query** (`@tanstack/react-query`). There is no API layer — the frontend talks to Supabase directly using the client at `src/integrations/supabase/client.ts`. Types for the database schema are auto-generated in `src/integrations/supabase/types.ts`.
+All Supabase query functions live in `src/data/faqs.ts` and are called directly from pages/components in `useEffect`. Rows pass through `normalizeFAQ`, which fills in columns that are nullable in the database. There is no API layer — the frontend talks to Supabase directly using the client at `src/integrations/supabase/client.ts`. Types for the database schema are auto-generated in `src/integrations/supabase/types.ts`.
 
 ### Auth
 
@@ -37,15 +37,22 @@ Routes are defined in `src/App.tsx`:
 - `/admin` — Admin dashboard (manage FAQs)
 - `/admin/faq/new` and `/admin/faq/edit/:slug` — FAQ editor
 
+The FAQ detail and admin pages are lazy-loaded so the homepage and search don't download the Markdown renderer or admin UI. `posthog-js` is also loaded on demand, in `src/lib/analytics.ts`.
+
 The `Footer` is hidden on all `/admin/*` routes.
 
 ### UI components
 
-`src/components/ui/` contains shadcn/ui primitives — do not edit these manually; regenerate via the shadcn CLI if updates are needed. Custom app components are directly in `src/components/`.
+`src/components/ui/` contains shadcn/ui primitives — do not edit these manually; regenerate via the shadcn CLI if updates are needed. Only the primitives in use are kept; add others with `npx shadcn@latest add <name>`. Custom app components are directly in `src/components/`.
 
-### Netlify function
+### Netlify functions
 
-`netlify/functions/ping.ts` is a scheduled function that pings the Supabase project periodically to prevent it from being paused due to inactivity.
+- `netlify/functions/ping.ts` (`/api/ping`) runs a small Supabase query so the project isn't paused for inactivity. It has no schedule of its own; the `ping-jomtesla` GitHub workflow in `azwandi/web-pinger` calls the site.
+- `netlify/functions/sitemap.ts` (`/sitemap.xml`) builds the sitemap from published FAQs.
+
+### Deployment
+
+Netlify deploys every push to `main` and installs with bun. After changing dependencies, update `bun.lockb` (`bun install --lockfile-only`) as well as `package-lock.json`.
 
 ## Environment variables
 
@@ -54,9 +61,11 @@ Copy `.env.example` to `.env`:
 ```
 VITE_SUPABASE_URL=https://your-project-id.supabase.co
 VITE_SUPABASE_PUBLISHABLE_KEY=your-anon-key-here
+VITE_POSTHOG_KEY=your-posthog-project-api-key   # optional, production builds only
+VITE_POSTHOG_HOST=https://us.i.posthog.com
 ```
 
-Both are found in the Supabase project under **Settings → API**.
+The Supabase values are found in the Supabase project under **Settings → API**.
 
 ## Database
 

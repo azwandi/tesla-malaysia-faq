@@ -1,8 +1,7 @@
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { LogOut, Home, Plus, FileText } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
-import { useNavigate } from 'react-router-dom';
 
 export const AdminHeader = () => {
   const location = useLocation();
@@ -27,7 +26,6 @@ export const AdminHeader = () => {
             </Link>
             
             <nav className="flex items-center space-x-1">
-              
               <Button
                 variant={isActive('/admin/faq/new') ? 'default' : 'ghost'}
                 size="sm"

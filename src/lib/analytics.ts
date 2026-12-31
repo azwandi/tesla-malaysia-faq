@@ -1,29 +1,35 @@
-import posthog from "posthog-js";
+import type { PostHog } from "posthog-js";
 
 type EventProperties = Record<string, string | number | boolean | null | undefined>;
 
 const POSTHOG_KEY = import.meta.env.VITE_POSTHOG_KEY;
 const POSTHOG_HOST = import.meta.env.VITE_POSTHOG_HOST || "https://us.i.posthog.com";
 
-export const isAnalyticsEnabled = () => Boolean(import.meta.env.PROD && POSTHOG_KEY);
+// Loaded on demand so analytics never delays the first render
+let client: Promise<PostHog> | undefined;
 
-export const isPublicRoute = (pathname: string) => !pathname.startsWith("/admin");
+const isAnalyticsEnabled = () => Boolean(import.meta.env.PROD && POSTHOG_KEY);
+
+const isPublicRoute = (pathname: string) => !pathname.startsWith("/admin");
 
 export const initAnalytics = () => {
   if (!isAnalyticsEnabled()) return;
 
-  posthog.init(POSTHOG_KEY, {
-    api_host: POSTHOG_HOST,
-    capture_pageview: false,
-    capture_pageleave: true,
-    person_profiles: "identified_only",
+  client = import("posthog-js").then(({ default: posthog }) => {
+    posthog.init(POSTHOG_KEY, {
+      api_host: POSTHOG_HOST,
+      capture_pageview: false,
+      capture_pageleave: true,
+      person_profiles: "identified_only",
+    });
+    return posthog;
   });
+  // A failed load (offline, ad blocker) only means no analytics
+  client.catch(() => {});
 };
 
 export const trackEvent = (eventName: string, properties?: EventProperties) => {
-  if (!isAnalyticsEnabled()) return;
-
-  posthog.capture(eventName, properties);
+  client?.then((posthog) => posthog.capture(eventName, properties)).catch(() => {});
 };
 
 export const trackPageView = (pathname: string, search = "") => {

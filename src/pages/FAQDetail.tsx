@@ -24,18 +24,20 @@ export default function FAQDetail() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    // Ignore responses that arrive after the user has moved on to another FAQ
+    let cancelled = false;
     const loadFAQ = async () => {
-      if (slug) {
-        const data = await getFAQBySlug(slug);
-        setFaq(data);
-        if (data) {
-          const related = await fetchRelatedFAQs(slug, data.tags, data.category);
-          setRelatedFAQs(related);
-        }
-      }
+      const data = slug ? await getFAQBySlug(slug) : null;
+      if (cancelled) return;
+      setFaq(data);
+      setRelatedFAQs([]);
       setLoading(false);
+      if (!data) return;
+      const related = await fetchRelatedFAQs(data.slug, data.tags, data.category);
+      if (!cancelled) setRelatedFAQs(related);
     };
     loadFAQ();
+    return () => { cancelled = true; };
   }, [slug]);
 
   useEffect(() => {
@@ -210,7 +212,7 @@ export default function FAQDetail() {
           </div>
         )}
 
-        {/* Answer — prose-reading class applies Lora serif */}
+        {/* Answer */}
         <div className="prose-reading animate-fade-up stagger-3">
           <ReactMarkdown
             remarkPlugins={[remarkGfm]}
@@ -292,7 +294,7 @@ export default function FAQDetail() {
         </div>
 
         {/* Competitor info */}
-        {faq.competitor_info && (
+        {faq.competitor_info && typeof faq.competitor_info === 'object' && (
           <div className="mt-8 p-5 rounded-md bg-muted/50 border border-border animate-fade-up stagger-4">
             <div className="flex items-center gap-2 mb-4">
               <Car className="w-4 h-4 text-muted-foreground" />
@@ -302,9 +304,9 @@ export default function FAQDetail() {
               {Object.entries(faq.competitor_info).map(([key, value]) => (
                 <div key={key} className="flex gap-2">
                   <span className="font-medium capitalize text-muted-foreground min-w-[80px]">
-                    {key.replace('_', ' ')}:
+                    {key.replace(/_/g, ' ')}:
                   </span>
-                  <span className="text-foreground/85">{value as string}</span>
+                  <span className="text-foreground/85">{typeof value === 'string' ? value : JSON.stringify(value)}</span>
                 </div>
               ))}
             </div>

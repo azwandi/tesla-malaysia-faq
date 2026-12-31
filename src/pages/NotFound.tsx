@@ -1,12 +1,13 @@
 import { useLocation } from "react-router-dom";
 import { useEffect } from "react";
 import { trackEvent } from "@/lib/analytics";
+import { logError } from "@/lib/logger";
 
 const NotFound = () => {
   const location = useLocation();
 
   useEffect(() => {
-    console.error(
+    logError(
       "404 Error: User attempted to access non-existent route:",
       location.pathname
     );

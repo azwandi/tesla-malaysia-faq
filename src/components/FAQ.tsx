@@ -1,5 +1,4 @@
 import { Link } from "react-router-dom";
-import { Badge } from "@/components/ui/badge";
 import { ArrowRight } from "lucide-react";
 import { fetchFAQs, fetchFAQsCount, type FAQ } from "@/data/faqs";
 import { useState, useEffect } from "react";

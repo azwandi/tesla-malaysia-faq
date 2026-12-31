@@ -31,11 +31,8 @@ export const CategoriesSection = () => {
 
   useEffect(() => {
     const loadCategoryCounts = async () => {
-      const counts: { [key: string]: number } = {};
-      for (const category of faqCategories) {
-        counts[category] = await fetchFAQsCountByCategory(category);
-      }
-      setCategoryCounts(counts);
+      const counts = await Promise.all(faqCategories.map(fetchFAQsCountByCategory));
+      setCategoryCounts(Object.fromEntries(faqCategories.map((category, i) => [category, counts[i]])));
       setLoading(false);
     };
     loadCategoryCounts();

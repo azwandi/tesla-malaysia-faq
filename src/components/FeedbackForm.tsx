@@ -22,18 +22,14 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { MessageCircle, Send } from "lucide-react";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { trackEvent } from "@/lib/analytics";
 
-const feedbackFormSchema = z.object({
-  contactInfo: z.string().optional(),
-  feedbackText: z.string().min(10, {
-    message: "Feedback must be at least 10 characters long.",
-  }),
-});
+interface FeedbackFormValues {
+  contactInfo: string;
+  feedbackText: string;
+}
 
 interface FeedbackFormProps {
   faqId: string;
@@ -45,15 +41,14 @@ export function FeedbackForm({ faqId, faqSlug }: FeedbackFormProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
 
-  const form = useForm<z.infer<typeof feedbackFormSchema>>({
-    resolver: zodResolver(feedbackFormSchema),
+  const form = useForm<FeedbackFormValues>({
     defaultValues: {
       contactInfo: "",
       feedbackText: "",
     },
   });
 
-  const onSubmit = async (values: z.infer<typeof feedbackFormSchema>) => {
+  const onSubmit = async (values: FeedbackFormValues) => {
     setIsSubmitting(true);
     
     try {
@@ -132,6 +127,10 @@ export function FeedbackForm({ faqId, faqSlug }: FeedbackFormProps) {
             <FormField
               control={form.control}
               name="feedbackText"
+              rules={{
+                validate: (value) =>
+                  value.length >= 10 || "Feedback must be at least 10 characters long.",
+              }}
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Feedback / Question / Suggestion</FormLabel>

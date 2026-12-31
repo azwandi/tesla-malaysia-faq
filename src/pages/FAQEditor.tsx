@@ -1,10 +1,10 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams, Link, useLocation } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { useAuth } from '@/hooks/useAuth';
+import { logError } from '@/lib/logger';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { Save, ArrowLeft, X } from 'lucide-react';
@@ -12,42 +12,65 @@ import { Switch } from '@/components/ui/switch';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { AdminHeader } from '@/components/AdminHeader';
-import { faqCategories } from '@/data/faqs';
+import { faqCategories, normalizeFAQ, type FAQ } from '@/data/faqs';
 
-interface FAQ {
-  id?: string;
-  slug: string;
-  question: string;
-  answer: string;
-  tags: string[];
-  affected_models: string[];
-  category: string;
-  is_published: boolean;
-  featured: boolean;
-  created_at?: string;
-  updated_at?: string;
-}
+const DRAFT_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
+
+const NEW_FAQ: FAQ = {
+  id: '',
+  slug: '',
+  question: '',
+  answer: '',
+  tags: [],
+  affected_models: ['Model 3', 'Model Y'],
+  category: faqCategories[0], // Default to first category
+  is_published: true,
+  featured: false,
+  created_at: '',
+  updated_at: '',
+};
+
+// Returns the saved draft, or null (and discards it) if it is expired or malformed
+const loadDraft = (storageKey: string): FAQ | null => {
+  try {
+    const { data, savedAt } = JSON.parse(localStorage.getItem(storageKey) ?? '{}');
+    if (
+      Date.now() - savedAt < DRAFT_TTL_MS &&
+      ['slug', 'question', 'answer', 'category'].every(key => typeof data[key] === 'string') &&
+      Array.isArray(data.tags) &&
+      Array.isArray(data.affected_models)
+    ) {
+      return data;
+    }
+  } catch {
+    // Unreadable draft: fall through and discard it
+  }
+  localStorage.removeItem(storageKey);
+  return null;
+};
 
 const FAQEditor = () => {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const location = useLocation();
-  const { user } = useAuth();
   const { toast } = useToast();
   const [faq, setFaq] = useState<FAQ | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [tagsInput, setTagsInput] = useState('');
+  // The FAQ as loaded, used to tell real edits from an untouched form
+  const pristine = useRef('');
   const isEditing = !!slug;
   
   // localStorage key for persisting form data
   const storageKey = `faq-editor-${isEditing ? slug : 'new'}`;
 
-  const DRAFT_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
-
-  // Save form data to localStorage whenever faq changes
+  // Keep a draft in localStorage while there are unsaved edits
   useEffect(() => {
-    if (faq && !loading) {
+    if (!faq || loading) return;
+    if (JSON.stringify(faq) === pristine.current) {
+      localStorage.removeItem(storageKey);
+    } else {
       localStorage.setItem(storageKey, JSON.stringify({ data: faq, savedAt: Date.now() }));
     }
   }, [faq, storageKey, loading]);
@@ -59,103 +82,49 @@ const FAQEditor = () => {
     }
   }, [faq]);
 
-  // Clear localStorage on unmount or when navigating away
   useEffect(() => {
-    return () => {
-      // Don't clear if we're just switching tabs, only on navigation
+    const openEditor = (original: FAQ) => {
+      pristine.current = JSON.stringify(original);
+      const draft = loadDraft(storageKey);
+      setFaq(draft ?? original);
+      setLoading(false);
+      if (draft) {
+        toast({
+          title: "Draft Restored",
+          description: "Your unsaved changes have been restored.",
+        });
+      }
     };
-  }, []);
 
-  useEffect(() => {
-    if (!user) {
-      navigate('/admin/login');
+    if (!slug) {
+      openEditor(NEW_FAQ);
       return;
     }
 
-    if (isEditing) {
-      fetchFAQ();
-    } else {
-      // Check for saved draft in localStorage first
-      const savedDraft = localStorage.getItem(storageKey);
-      if (savedDraft) {
-        try {
-          const { data: parsedDraft, savedAt } = JSON.parse(savedDraft);
-          if (parsedDraft && savedAt && Date.now() - savedAt < DRAFT_TTL_MS) {
-            setFaq(parsedDraft);
-            setLoading(false);
-            toast({
-              title: "Draft Restored",
-              description: "Your unsaved changes have been restored.",
-            });
-            return;
-          }
-          localStorage.removeItem(storageKey);
-        } catch {
-          localStorage.removeItem(storageKey);
-        }
-      }
-      
-      // Create new FAQ
-      setFaq({
-        id: '',
-        slug: '',
-        question: '',
-        answer: '',
-        tags: [],
-        affected_models: ['Model 3', 'Model Y'],
-        category: faqCategories[0], // Default to first category
-        is_published: true,
-        featured: false,
-        created_at: '',
-        updated_at: '',
-      });
-      setLoading(false);
-    }
-  }, [user, navigate, slug, isEditing, storageKey, toast]);
-
-  const fetchFAQ = async () => {
-    try {
+    let cancelled = false;
+    const fetchFAQ = async () => {
       const { data, error } = await supabase
         .from('faqs')
         .select('*')
         .eq('slug', slug)
         .single();
 
-      if (error) throw error;
-      
-      // Check if there's a saved draft for this FAQ
-      const savedDraft = localStorage.getItem(storageKey);
-      if (savedDraft) {
-        try {
-          const { data: parsedDraft, savedAt } = JSON.parse(savedDraft);
-          if (parsedDraft && savedAt && Date.now() - savedAt < DRAFT_TTL_MS) {
-            setFaq(parsedDraft);
-            toast({
-              title: "Draft Restored",
-              description: "Your unsaved changes have been restored.",
-            });
-          } else {
-            localStorage.removeItem(storageKey);
-            setFaq(data);
-          }
-        } catch {
-          localStorage.removeItem(storageKey);
-          setFaq(data);
-        }
-      } else {
-        setFaq(data);
+      if (cancelled) return;
+      if (error) {
+        logError('Error fetching FAQ:', error);
+        toast({
+          title: "Error",
+          description: "Failed to fetch FAQ",
+          variant: "destructive",
+        });
+        navigate('/admin');
+        return;
       }
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to fetch FAQ",
-        variant: "destructive",
-      });
-      navigate('/admin');
-    } finally {
-      setLoading(false);
-    }
-  };
+      openEditor(normalizeFAQ(data));
+    };
+    fetchFAQ();
+    return () => { cancelled = true; };
+  }, [navigate, slug, storageKey, toast]);
 
   const handleSave = async () => {
     if (!faq) return;
@@ -171,7 +140,7 @@ const FAQEditor = () => {
             answer: faq.answer,
             tags: faq.tags,
             affected_models: faq.affected_models,
-            category: faq.category,
+            category: faq.category || null,
             is_published: faq.is_published,
             featured: faq.featured,
           })
@@ -188,7 +157,7 @@ const FAQEditor = () => {
             answer: faq.answer,
             tags: faq.tags,
             affected_models: faq.affected_models,
-            category: faq.category,
+            category: faq.category || null,
             is_published: faq.is_published,
             featured: faq.featured,
           }]);

@@ -21,7 +21,6 @@ A community-driven FAQ platform for Tesla owners and prospective buyers in Malay
 | Frontend | React 18, TypeScript, Vite |
 | Styling | Tailwind CSS, shadcn/ui |
 | Routing | React Router v7 |
-| Data fetching | TanStack Query v5 |
 | Backend | Supabase (PostgreSQL + Auth) |
 | Analytics | PostHog |
 | Markdown | react-markdown, remark-gfm, rehype-sanitize |
@@ -30,12 +29,12 @@ A community-driven FAQ platform for Tesla owners and prospective buyers in Malay
 
 ### Prerequisites
 
-- Node.js 18+ and npm
+- Node.js 22.12+ and npm
 - A [Supabase](https://supabase.com) project
 
 ### Environment Variables
 
-Copy `.env.example` to `.env` and fill in your Supabase credentials:
+Copy `.env.example` to `.env` and fill in your credentials:
 
 ```sh
 cp .env.example .env
@@ -48,7 +47,7 @@ cp .env.example .env
 | `VITE_POSTHOG_KEY` | Your PostHog project API key |
 | `VITE_POSTHOG_HOST` | Your PostHog ingestion host, e.g. `https://us.i.posthog.com` |
 
-Both values are found in your Supabase project under **Settings → API**.
+The two Supabase values are found in your project under **Settings → API**. The PostHog values are optional; without a key, analytics stays off.
 
 For PostHog Cloud, the host usually matches your region:
 
@@ -107,6 +106,7 @@ Admin routes under `/admin/*` are excluded from analytics.
 ```
 src/
 ├── components/       # Shared UI components (SearchHero, FAQ, CategoriesSection, etc.)
+│   └── ui/               # shadcn/ui primitives (only the ones in use)
 ├── pages/            # Route-level components
 │   ├── Index.tsx         # Homepage
 │   ├── FAQDetail.tsx     # Individual FAQ page
@@ -119,7 +119,19 @@ src/
 ├── hooks/            # Custom React hooks (useAuth, etc.)
 ├── integrations/
 │   └── supabase/     # Auto-generated Supabase client and types
-└── lib/              # Utility functions
+└── lib/              # Utility functions, analytics and referral settings
+
+netlify/functions/    # Serverless functions: /sitemap.xml and /api/ping
+supabase/migrations/  # Database schema and row-level security policies
+```
+
+## Deployment
+
+Netlify deploys every push to `main`. It installs dependencies with bun, so after changing `package.json` update both lockfiles:
+
+```sh
+npm install
+bun install --lockfile-only
 ```
 
 ## Database Schema

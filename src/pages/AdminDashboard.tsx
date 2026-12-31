@@ -1,36 +1,20 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { logError } from '@/lib/logger';
 import { useToast } from '@/hooks/use-toast';
-import { Plus, Edit2, Trash2, LogOut, FileText, MessageSquare, CheckCircle, ExternalLink, Search, Tag, Filter, X, Car } from 'lucide-react';
+import { Edit2, Trash2, FileText, MessageSquare, CheckCircle, ExternalLink, Search, Tag, Filter, X, Car } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { fetchAllTags } from '@/data/faqs';
+import { fetchAllTags, normalizeFAQ, type FAQ } from '@/data/faqs';
 import { AdminHeader } from '@/components/AdminHeader';
-
-interface FAQ {
-  id: string;
-  slug: string;
-  question: string;
-  answer: string;
-  tags: string[];
-  affected_models: string[];
-  category: string;
-  competitor_info?: any;
-  is_published: boolean;
-  featured: boolean;
-  created_at: string;
-  updated_at: string;
-}
 
 interface Feedback {
   id: string;
@@ -51,7 +35,7 @@ const AdminDashboard = () => {
   const [feedback, setFeedback] = useState<Feedback[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isFeedbackLoading, setIsFeedbackLoading] = useState(true);
-const [deleteDialog, setDeleteDialog] = useState<{ open: boolean; type: 'faq' | 'feedback'; id: string | null }>({
+  const [deleteDialog, setDeleteDialog] = useState<{ open: boolean; type: 'faq' | 'feedback'; id: string | null }>({
     open: false,
     type: 'faq',
     id: null,
@@ -252,7 +236,7 @@ const [deleteDialog, setDeleteDialog] = useState<{ open: boolean; type: 'faq' | 
         .order('created_at', { ascending: false });
 
       if (error) throw error;
-      setFaqs(data || []);
+      setFaqs((data || []).map(normalizeFAQ));
     } catch (error) {
       toast({
         title: "Error",
@@ -263,7 +247,6 @@ const [deleteDialog, setDeleteDialog] = useState<{ open: boolean; type: 'faq' | 
       setIsLoading(false);
     }
   };
-
 
   const handleDeleteFAQ = async (id: string) => {
     try {
@@ -283,7 +266,6 @@ const [deleteDialog, setDeleteDialog] = useState<{ open: boolean; type: 'faq' | 
       });
     }
   };
-
 
   const handleTogglePublished = async (faq: FAQ) => {
     try {

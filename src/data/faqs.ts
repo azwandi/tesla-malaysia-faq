@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import type { Json, Tables } from '@/integrations/supabase/types';
 import { logError } from '@/lib/logger';
 
 export interface FAQ {
@@ -9,15 +10,22 @@ export interface FAQ {
   tags: string[];
   affected_models: string[];
   category: string;
-  competitor_info?: {
-    comparison?: string;
-    [key: string]: any;
-  };
+  competitor_info?: Json;
   is_published?: boolean;
   featured?: boolean;
   created_at?: string;
   updated_at?: string;
 }
+
+// tags, affected_models, category and is_published are nullable in the database,
+// but the UI relies on them being set
+export const normalizeFAQ = (row: Tables<'faqs'>): FAQ => ({
+  ...row,
+  tags: row.tags ?? [],
+  affected_models: row.affected_models ?? [],
+  category: row.category ?? '',
+  is_published: row.is_published ?? false,
+});
 
 // Fetch FAQs from Supabase
 export const fetchFAQs = async (): Promise<FAQ[]> => {
@@ -32,10 +40,7 @@ export const fetchFAQs = async (): Promise<FAQ[]> => {
     return [];
   }
 
-  return (data || []).map(faq => ({
-    ...faq,
-    competitor_info: faq.competitor_info as FAQ['competitor_info']
-  }));
+  return (data || []).map(normalizeFAQ);
 };
 
 export const searchFAQs = async (query: string): Promise<FAQ[]> => {
@@ -43,14 +48,16 @@ export const searchFAQs = async (query: string): Promise<FAQ[]> => {
     return fetchFAQs();
   }
   
-  // Strip PostgREST metacharacters to prevent filter-string injection
-  const searchTerm = query.trim().replace(/[(),]/g, '');
+  // Escape LIKE wildcards, then quote the value so PostgREST treats characters
+  // such as commas and parentheses ("RM1,000") as text and not filter syntax
+  const likeTerm = query.trim().replace(/[\\%_]/g, '\\$&');
+  const pattern = `"%${likeTerm.replace(/[\\"]/g, '\\$&')}%"`;
 
   const { data, error } = await supabase
     .from('faqs')
     .select('*')
     .eq('is_published', true)
-    .or(`question.ilike.%${searchTerm}%,answer.ilike.%${searchTerm}%`)
+    .or(`question.ilike.${pattern},answer.ilike.${pattern}`)
     .order('created_at', { ascending: false });
 
   if (error) {
@@ -58,10 +65,7 @@ export const searchFAQs = async (query: string): Promise<FAQ[]> => {
     return [];
   }
 
-  return (data || []).map(faq => ({
-    ...faq,
-    competitor_info: faq.competitor_info as FAQ['competitor_info']
-  }));
+  return (data || []).map(normalizeFAQ);
 };
 
 export const getFAQBySlug = async (slug: string): Promise<FAQ | null> => {
@@ -77,10 +81,7 @@ export const getFAQBySlug = async (slug: string): Promise<FAQ | null> => {
     return null;
   }
 
-  return data ? {
-    ...data,
-    competitor_info: data.competitor_info as FAQ['competitor_info']
-  } : null;
+  return data ? normalizeFAQ(data) : null;
 };
 
 // Fetch all unique tags from published FAQs
@@ -118,7 +119,7 @@ export const fetchRelatedFAQs = async (currentSlug: string, tags: string[], cate
     for (const faq of data || []) {
       if (!seen.has(faq.id)) {
         seen.add(faq.id);
-        results.push({ ...faq, competitor_info: faq.competitor_info as FAQ['competitor_info'] });
+        results.push(normalizeFAQ(faq));
       }
     }
   }
@@ -136,7 +137,7 @@ export const fetchRelatedFAQs = async (currentSlug: string, tags: string[], cate
     for (const faq of data || []) {
       if (!seen.has(faq.id)) {
         seen.add(faq.id);
-        results.push({ ...faq, competitor_info: faq.competitor_info as FAQ['competitor_info'] });
+        results.push(normalizeFAQ(faq));
       }
     }
   }
@@ -158,10 +159,7 @@ export const searchFAQsByTag = async (tag: string): Promise<FAQ[]> => {
     return [];
   }
 
-  return (data || []).map(faq => ({
-    ...faq,
-    competitor_info: faq.competitor_info as FAQ['competitor_info']
-  }));
+  return (data || []).map(normalizeFAQ);
 };
 
 // Search FAQs by category
@@ -178,10 +176,7 @@ export const searchFAQsByCategory = async (category: string): Promise<FAQ[]> => 
     return [];
   }
 
-  return (data || []).map(faq => ({
-    ...faq,
-    competitor_info: faq.competitor_info as FAQ['competitor_info']
-  }));
+  return (data || []).map(normalizeFAQ);
 };
 
 // Fetch featured FAQs for homepage
@@ -199,10 +194,7 @@ export const fetchFeaturedFAQs = async (): Promise<FAQ[]> => {
     return [];
   }
 
-  return (data || []).map(faq => ({
-    ...faq,
-    competitor_info: faq.competitor_info as FAQ['competitor_info']
-  }));
+  return (data || []).map(normalizeFAQ);
 };
 
 export const faqCategories = [

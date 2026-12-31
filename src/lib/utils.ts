@@ -16,6 +16,8 @@ export function stripMarkdown(markdown: string, maxLength: number = 150): string
   
   // Remove markdown formatting
   let cleanText = markdown
+    // Remove code blocks (before inline code, which would eat the fences)
+    .replace(/```[\s\S]*?```/g, '')
     // Remove headers
     .replace(/^#{1,6}\s+/gm, '')
     // Remove bold/italic
@@ -25,13 +27,10 @@ export function stripMarkdown(markdown: string, maxLength: number = 150): string
     .replace(/_(.*?)_/g, '$1')
     // Remove inline code
     .replace(/`(.*?)`/g, '$1')
-    // Remove code blocks
-    .replace(/```[\s\S]*?```/g, '')
-    .replace(/`([^`]+)`/g, '$1')
+    // Replace images with their alt text (before links, which share the syntax)
+    .replace(/!\[([^\]]*)\]\([^)]+\)/g, '$1')
     // Remove links but keep text
     .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-    // Remove images
-    .replace(/!\[([^\]]*)\]\([^)]+\)/g, '$1')
     // Remove blockquotes
     .replace(/^>\s+/gm, '')
     // Remove list markers
