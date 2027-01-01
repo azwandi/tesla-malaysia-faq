@@ -49,7 +49,7 @@ export const Footer = () => {
         </div>
 
         <div className="mt-10 pt-6 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-3">
-          <p className="text-xs text-muted-foreground">Not affiliated with Tesla, Inc. Information is community-sourced.</p>
+          <p className="text-xs text-muted-foreground">Not affiliated with Tesla, Inc. Prices and rules change, so confirm with Tesla or the relevant agency before you decide.</p>
           <p className="text-xs text-muted-foreground">Made with ♥ in Malaysia</p>
         </div>
       </div>

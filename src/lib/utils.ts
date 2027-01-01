@@ -18,6 +18,8 @@ export function stripMarkdown(markdown: string, maxLength: number = 150): string
   let cleanText = markdown
     // Remove code blocks (before inline code, which would eat the fences)
     .replace(/```[\s\S]*?```/g, '')
+    // Remove tables, which don't read as text
+    .replace(/^\s*\|.*$/gm, '')
     // Remove headers
     .replace(/^#{1,6}\s+/gm, '')
     // Remove bold/italic

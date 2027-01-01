@@ -62,7 +62,7 @@ export const SearchHero = () => {
 
         {/* Headline */}
         <h1 className="text-4xl sm:text-[3.75rem] font-bold text-white leading-[1.08] tracking-tight mb-5">
-          Everything about buying<br />
+          Buying and owning<br />
           a Tesla in{" "}
           <span className="text-primary">Malaysia.</span>
         </h1>

@@ -239,16 +239,17 @@ export const fetchFAQsCountByCategory = async (category: string): Promise<number
   return count || 0;
 };
 
+// Matched as exact phrases, so only use terms that appear in published FAQs
 export const popularSearchTerms = [
-  "charging cost",
-  "Model 3 and Model Y",
-  "maintenance cost",
-  "Autopilot",
-  "warranty",
-  "insurance",
-  "tax",
+  "Model 3",
+  "Model Y",
   "FSD",
-  "battery",
+  "road tax",
+  "home charging",
+  "Supercharger",
+  "insurance",
+  "trade-in",
+  "warranty",
   "range",
   "safety"
 ];

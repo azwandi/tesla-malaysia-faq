@@ -15,14 +15,14 @@ const categoryIcons = {
 };
 
 const categoryDescriptions = {
-  "Buying & Ownership": "Purchase process, financing, and getting started",
-  "Charging & Battery": "Charging options, costs, range, and network",
-  "Driving & Features": "Autopilot, driving modes, and software updates",
-  "Maintenance & Service": "Service schedules, warranty, and troubleshooting",
-  "Safety & Security": "Safety ratings, security systems, and emergency procedures",
-  "Models & Variants": "Model comparisons, specs, and configurations",
-  "Costs & Savings": "Running costs, tax incentives, and financial benefits",
-  "Fun & Extras": "Customization, accessories, and unique Tesla experiences"
+  "Buying & Ownership": "Ordering, loans, trade-ins, delivery, and resale",
+  "Charging & Battery": "Home charging, Superchargers, and other networks",
+  "Driving & Features": "Autopilot, FSD, range, the app, and software updates",
+  "Maintenance & Service": "Servicing, warranty, repairs, and breakdowns",
+  "Safety & Security": "Crash ratings, Sentry Mode, dashcam, and floods",
+  "Models & Variants": "Which Model 3 or Model Y to buy, with prices",
+  "Costs & Savings": "Road tax, insurance, charging costs, and tax relief",
+  "Fun & Extras": "Accessories, tint, entertainment, and easter eggs"
 };
 
 export const CategoriesSection = () => {

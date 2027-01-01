@@ -13,6 +13,7 @@ import rehypeSanitize from 'rehype-sanitize';
 import { FeedbackForm } from "@/components/FeedbackForm";
 import { REFERRAL_URL, REFERRAL_DISCOUNT, PURCHASE_INTENT_CATEGORIES, PURCHASE_INTENT_TAGS } from "@/lib/referral";
 import { trackEvent } from "@/lib/analytics";
+import { stripMarkdown } from "@/lib/utils";
 
 export default function FAQDetail() {
   const { slug } = useParams<{ slug: string }>();
@@ -92,8 +93,8 @@ export default function FAQDetail() {
     PURCHASE_INTENT_CATEGORIES.includes(faq.category) ||
     faq.tags.some(t => PURCHASE_INTENT_TAGS.includes(t));
 
-  const plainAnswer = faq.answer.replace(/[#*`]/g, '');
-  const description = plainAnswer.slice(0, 155).trim() + '…';
+  const plainAnswer = stripMarkdown(faq.answer, Infinity);
+  const description = stripMarkdown(faq.answer, 155);
   const pageTitle = `${faq.question} | JomTesla`;
   const pageUrl = `https://jomtesla.heimastudio.xyz/faq/${faq.slug}`;
   const handleReferralClick = (placement: "faq_high_intent" | "faq_low_intent") => {
@@ -253,16 +254,16 @@ export default function FAQDetail() {
                   {children}
                 </blockquote>
               ),
-              a: ({ href, children }) => (
-                <a
-                  href={href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-primary underline underline-offset-2 decoration-primary/40 hover:decoration-primary transition-all"
-                >
-                  {children}
-                </a>
-              ),
+              a: ({ href, children }) => {
+                const className = "text-primary underline underline-offset-2 decoration-primary/40 hover:decoration-primary transition-all";
+                return href?.startsWith("/") ? (
+                  <Link to={href} className={className}>{children}</Link>
+                ) : (
+                  <a href={href} target="_blank" rel="noopener noreferrer" className={className}>
+                    {children}
+                  </a>
+                );
+              },
               table: ({ children }) => (
                 <div className="overflow-x-auto my-6 rounded-md border border-border shadow-sm">
                   <table className="w-full text-sm border-collapse font-sans">{children}</table>
