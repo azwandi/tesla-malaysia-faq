@@ -18,6 +18,121 @@
   to = "/.netlify/functions/sitemap"
   status = 200
 
+# FAQs that were merged into another one
+[[redirects]]
+  from = "/faq/can-i-buy-tesla-online-without-showroom"
+  to = "/faq/how-do-i-order-tesla"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/faq/what-is-tesla-booking-fee"
+  to = "/faq/how-do-i-order-tesla"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/faq/can-other-ev-use-tesla-supercharger"
+  to = "/faq/how-to-use-tesla-supercharger-non-tesla-ev"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/faq/do-evs-pay-roadtax-malaysia"
+  to = "/faq/ev-road-tax-2026-how-much-tesla"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/faq/how-much-roadtax-after-2025"
+  to = "/faq/ev-road-tax-2026-how-much-tesla"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/faq/do-evs-pay-sst-malaysia"
+  to = "/faq/what-ev-tax-incentives-malaysia"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/faq/how-long-ev-tax-exemption"
+  to = "/faq/what-ev-tax-incentives-malaysia"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/faq/does-tesla-come-with-tools-jack"
+  to = "/faq/what-if-flat-tire"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/faq/does-tesla-malaysia-accept-trade-in"
+  to = "/faq/tesla-trade-in-how-it-works-malaysia"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/faq/how-long-does-tesla-assign-vin-malaysia"
+  to = "/faq/how-long-tesla-delivery-malaysia"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/faq/insurance-maintenance-package"
+  to = "/faq/how-often-service-needed"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/faq/is-autopark-available"
+  to = "/faq/is-enhanced-autopilot-worth-it-malaysia"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/faq/is-fsd-available-worth-it"
+  to = "/faq/fsd-supervised-availability"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/faq/is-model-y-l-available"
+  to = "/faq/model-y-l-vs-model-y-which-should-i-buy"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/faq/model-3-accessories-malaysia"
+  to = "/faq/where-to-buy-accessories"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/faq/model-y-accessories-malaysia"
+  to = "/faq/where-to-buy-accessories"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/faq/supercharger-network-expansion-malaysia-2026"
+  to = "/faq/where-are-tesla-superchargers-malaysia"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/faq/tesla-insurance-which-provider-malaysia"
+  to = "/faq/how-much-is-tesla-insurance"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/faq/tesla-model-3-sunshade-needed"
+  to = "/faq/can-i-tint-windows-and-roof"
+  status = 301
+  force = true
+
 [[redirects]]
   from = "/*"
   to = "/index.html"
